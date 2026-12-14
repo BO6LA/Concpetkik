@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <div class="app-bg">
@@ -72,12 +72,15 @@
           <span class="filter-label">Дата</span>
           <input id="dateFilter" class="filter-select filter-date" type="text" placeholder="Напр. 14.12.2026" />
         </label>
-        <button id="resetFiltersBtn" class="reset-btn" type="button">
-          <span class="reset-btn-icon" aria-hidden="true">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 4V9H9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 20V15H15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9C19.2043 7.26786 17.8527 5.85259 16.1631 4.97945C14.4735 4.10631 12.544 3.82674 10.6912 4.18547C8.83847 4.5442 7.17079 5.51995 5.96 6.953L4 9M20 15L18.04 17.047C16.8292 18.4801 15.1615 19.4558 13.3088 19.8145C11.456 20.1733 9.52645 19.8937 7.83686 19.0205C6.14726 18.1474 4.79566 16.7321 4 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </span>
-          Сбросить
-        </button>
+        <div class="filter-actions">
+          <button id="todayBtn" class="reset-btn today-btn" type="button">За сутки</button>
+          <button id="resetFiltersBtn" class="reset-btn" type="button">
+            <span class="reset-btn-icon" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M4 4V9H9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 20V15H15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M20 9C19.2043 7.26786 17.8527 5.85259 16.1631 4.97945C14.4735 4.10631 12.544 3.82674 10.6912 4.18547C8.83847 4.5442 7.17079 5.51995 5.96 6.953L4 9M20 15L18.04 17.047C16.8292 18.4801 15.1615 19.4558 13.3088 19.8145C11.456 20.1733 9.52645 19.8937 7.83686 19.0205C6.14726 18.1474 4.79566 16.7321 4 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            Сбросить
+          </button>
+        </div>
       </div>
     </section>
 
@@ -122,6 +125,18 @@
     <footer class="footer">
       <p>Конспекты сохраняются в базу данных автоматически после отправки фото боту.</p>
       <p class="footer-muted">Главный модератор: @bo6las</p>
+
+      <details class="api-config" id="apiConfig">
+        <summary class="api-config-summary">Настройка сервера API</summary>
+        <div class="api-config-body">
+          <label class="api-config-label" for="apiBaseInput">Адрес сервера (API)</label>
+          <div class="api-config-row">
+            <input id="apiBaseInput" class="api-config-input" type="url" placeholder="https://your-backend.onrender.com" />
+            <button id="saveApiBaseBtn" class="secondary-btn api-config-save" type="button">Сохранить</button>
+          </div>
+          <p class="api-config-hint">Нужно только если сайт открыт на GitHub Pages. Укажите URL бэкенда (Render), например <code>https://conspect-bot.onrender.com</code>. Если сайт открыт с того же сервера, что и бот — оставьте пустым.</p>
+        </div>
+      </details>
     </footer>
   </div>
 
@@ -208,6 +223,6 @@
   <!-- Toast -->
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="/app.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>

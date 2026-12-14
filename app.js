@@ -8,6 +8,16 @@
 (() => {
   'use strict';
 
+  // API base URL.
+  // - Empty string = same origin (works when served by FastAPI / Render).
+  // - For GitHub Pages, set window.CONSPECT_API_BASE or localStorage 'conspect_api_base'
+  //   to your backend URL, e.g. "https://conspect-bot.onrender.com".
+  const API_BASE = (
+    window.CONSPECT_API_BASE ||
+    localStorage.getItem('conspect_api_base') ||
+    ''
+  ).replace(/\/+$/, '');
+
   // ----------------------------------------------------
   // State
   // ----------------------------------------------------
@@ -19,6 +29,8 @@
     activeId: null,
     loading: false,
     searchTimer: null,
+    refreshTimer: null,
+    todayOnly: false,
     initData: '',
     me: { is_admin: true, source: 'direct', username: null },
   };
@@ -34,6 +46,7 @@
     authorFilter: document.getElementById('authorFilter'),
     dateFilter: document.getElementById('dateFilter'),
     resetFiltersBtn: document.getElementById('resetFiltersBtn'),
+    todayBtn: document.getElementById('todayBtn'),
     emptyResetBtn: document.getElementById('emptyResetBtn'),
     activeFilters: document.getElementById('activeFilters'),
 
@@ -167,7 +180,14 @@
 
   function hasActiveFilters() {
     const f = getFilters();
-    return Boolean(f.q || f.subject || f.author || f.date);
+    return Boolean(state.todayOnly || f.q || f.subject || f.author || f.date);
+  }
+
+  function apiUrl(path) {
+    if (!path) return '';
+    if (/^https?:\/\//i.test(path)) return path;
+    const p = path.startsWith('/') ? path : '/' + path;
+    return API_BASE + p;
   }
 
   // ----------------------------------------------------
@@ -182,7 +202,7 @@
   }
 
   async function apiGet(path) {
-    const res = await fetch(path, {
+    const res = await fetch(apiUrl(path), {
       headers: authHeaders(),
     });
     if (!res.ok) {
@@ -193,7 +213,7 @@
   }
 
   async function apiPatch(path, payload) {
-    const res = await fetch(path, {
+    const res = await fetch(apiUrl(path), {
       method: 'PATCH',
       headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(payload),
@@ -206,7 +226,7 @@
   }
 
   async function apiDelete(path) {
-    const res = await fetch(path, {
+    const res = await fetch(apiUrl(path), {
       method: 'DELETE',
       headers: authHeaders(),
     });
@@ -217,12 +237,36 @@
     return res.json();
   }
 
+  function normalizeItem(item) {
+    if (item && item.image_url && !/^https?:\/\//i.test(item.image_url)) {
+      item.image_url = apiUrl(item.image_url);
+    }
+    return item;
+  }
+
+  function isWithinLastDay(item) {
+    const iso = item && item.created_at;
+    if (!iso) return false;
+    const t = new Date(iso).getTime();
+    if (Number.isNaN(t)) return false;
+    return (Date.now() - t) <= 24 * 60 * 60 * 1000;
+  }
+
+  function applyClientFilters(items) {
+    let result = items;
+    if (state.todayOnly) {
+      result = result.filter(isWithinLastDay);
+    }
+    return result;
+  }
+
   // ----------------------------------------------------
   // Data loading
   // ----------------------------------------------------
-  async function loadConspects() {
+  async function loadConspects(opts) {
+    const silent = opts && opts.silent;
     state.loading = true;
-    showLoading();
+    if (!silent) showLoading();
 
     const f = getFilters();
     const params = new URLSearchParams();
@@ -236,11 +280,15 @@
     try {
       const data = await apiGet(url);
       state.conspects = Array.isArray(data.items) ? data.items : [];
-      state.filtered = state.conspects;
+      state.conspects.forEach(normalizeItem);
+      state.filtered = applyClientFilters(state.conspects);
       render();
+
+      // If modal is open, sync its data (but don't clobber text being edited)
+      syncModalIfOpen();
     } catch (err) {
       console.error('Failed to load conspects:', err);
-      showError(err);
+      if (!silent) showError(err);
     } finally {
       state.loading = false;
     }
@@ -366,6 +414,9 @@
     const f = getFilters();
     const chips = [];
 
+    if (state.todayOnly) {
+      chips.push({ key: 'today', label: 'Период', value: 'За последние 24 часа' });
+    }
     if (f.q) {
       chips.push({ key: 'q', label: 'Поиск', value: f.q });
     }
@@ -415,6 +466,10 @@
   }
 
   function clearFilter(key) {
+    if (key === 'today') {
+      state.todayOnly = false;
+      if (el.todayBtn) el.todayBtn.classList.remove('active');
+    }
     if (key === 'q') el.searchInput.value = '';
     if (key === 'subject') el.subjectFilter.value = '';
     if (key === 'author') el.authorFilter.value = '';
@@ -427,6 +482,8 @@
     el.subjectFilter.value = '';
     el.authorFilter.value = '';
     el.dateFilter.value = '';
+    state.todayOnly = false;
+    if (el.todayBtn) el.todayBtn.classList.remove('active');
     loadConspects();
   }
 
@@ -629,6 +686,24 @@
     return el.modalOverlay.classList.contains('open');
   }
 
+  function syncModalIfOpen() {
+    if (!isModalOpen() || !state.activeId) return;
+    const item = getConspectById(state.activeId);
+    if (!item) {
+      closeModal();
+      showToast('Этот конспект был удалён', 'error');
+      return;
+    }
+    // Update metadata but don't overwrite text editor (user may be typing)
+    el.modalId.textContent = '#' + item.id;
+    el.modalSubjectPill.textContent = item.subject || 'Без предмета';
+    el.modalTitle.textContent = item.subject || 'Конспект';
+    el.modalDate.textContent = item.conspect_date || '—';
+    el.modalSubject.textContent = item.subject || '—';
+    el.modalAuthor.textContent = item.author_name || '—';
+    el.modalCreated.textContent = formatCreatedAt(item.created_at);
+  }
+
   // ----------------------------------------------------
   // Actions
   // ----------------------------------------------------
@@ -642,6 +717,7 @@
 
     try {
       const updated = await apiPatch('/api/conspects/' + id, { ocr_text: newText });
+      normalizeItem(updated);
 
       // Update local state
       const idx = state.conspects.findIndex((c) => Number(c.id) === Number(id));
@@ -766,10 +842,40 @@
 
     el.resetFiltersBtn.addEventListener('click', resetFilters);
     el.emptyResetBtn.addEventListener('click', resetFilters);
+    if (el.todayBtn) {
+      el.todayBtn.addEventListener('click', () => {
+        state.todayOnly = !state.todayOnly;
+        el.todayBtn.classList.toggle('active', state.todayOnly);
+        if (state.todayOnly) {
+          // "За сутки" means last 24 hours; clear manual date filter to avoid confusion
+          el.dateFilter.value = '';
+        }
+        loadConspects();
+      });
+    }
     el.retryBtn.addEventListener('click', () => {
       loadConspects();
       loadFilterOptions();
     });
+
+    // API base config (for GitHub Pages deployment)
+    const apiBaseInput = document.getElementById('apiBaseInput');
+    const saveApiBaseBtn = document.getElementById('saveApiBaseBtn');
+    if (apiBaseInput) {
+      apiBaseInput.value = API_BASE;
+    }
+    if (saveApiBaseBtn) {
+      saveApiBaseBtn.addEventListener('click', () => {
+        const val = ((apiBaseInput && apiBaseInput.value) || '').trim().replace(/\/+$/, '');
+        if (val) {
+          localStorage.setItem('conspect_api_base', val);
+        } else {
+          localStorage.removeItem('conspect_api_base');
+        }
+        showToast('Адрес сервера сохранён. Перезагружаю...', 'success');
+        setTimeout(() => window.location.reload(), 400);
+      });
+    }
 
     // Modal
     el.modalCloseBtn.addEventListener('click', closeModal);
@@ -827,6 +933,22 @@
     }
   }
 
+  function startAutoRefresh() {
+    stopAutoRefresh();
+    state.refreshTimer = setInterval(() => {
+      // Silent refresh to pick up new conspects added by users
+      loadConspects({ silent: true });
+      loadFilterOptions();
+    }, 20000);
+  }
+
+  function stopAutoRefresh() {
+    if (state.refreshTimer) {
+      clearInterval(state.refreshTimer);
+      state.refreshTimer = null;
+    }
+  }
+
   // ----------------------------------------------------
   // Init
   // ----------------------------------------------------
@@ -835,6 +957,15 @@
     bindEvents();
     await loadMe();
     await Promise.all([loadConspects(), loadFilterOptions()]);
+    startAutoRefresh();
+
+    // Refresh when user returns to the tab/app
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) {
+        loadConspects({ silent: true });
+        loadFilterOptions();
+      }
+    });
   }
 
   if (document.readyState === 'loading') {

@@ -377,6 +377,14 @@ select.filter-select {
   color: #96A29A;
 }
 
+.filter-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: end;
+  flex-wrap: wrap;
+}
+
 .reset-btn {
   height: 46px;
   padding: 0 18px;
@@ -392,6 +400,16 @@ select.filter-select {
   white-space: nowrap;
   transition: all var(--transition);
   align-self: end;
+}
+
+.today-btn {
+  background: #F7F4EE;
+}
+
+.today-btn.active {
+  background: #E7F1EB;
+  border-color: #BFD6C9;
+  color: #2E6B4F;
 }
 
 .reset-btn:hover {
@@ -1267,6 +1285,94 @@ select.filter-select {
   font-size: 12px;
 }
 
+.api-config {
+  margin: 18px auto 0;
+  max-width: 720px;
+  text-align: left;
+  background: rgba(255,255,255,0.55);
+  border: 1px solid #E8E2D9;
+  border-radius: 14px;
+  padding: 0;
+}
+
+.api-config-summary {
+  padding: 12px 16px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: #6F7F73;
+  user-select: none;
+}
+
+.api-config[open] .api-config-summary {
+  border-bottom: 1px solid #EBE6DD;
+}
+
+.api-config-body {
+  padding: 14px 16px 16px;
+}
+
+.api-config-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #6A7A71;
+  margin-bottom: 8px;
+}
+
+.api-config-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.api-config-input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #FCFAF7;
+  font-size: 14px;
+  color: var(--ink);
+  outline: none;
+}
+
+.api-config-input:focus {
+  border-color: #9DBBAA;
+  box-shadow: 0 0 0 4px rgba(46, 107, 79, 0.08);
+}
+
+.api-config-save {
+  min-height: 44px;
+  white-space: nowrap;
+}
+
+.api-config-hint {
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #7E8B84;
+}
+
+.api-config-hint code {
+  background: #F3EFE8;
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-size: 11px;
+}
+
+@media (max-width: 680px) {
+  .api-config-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .api-config-save {
+    width: 100%;
+  }
+}
+
 /* ============================================
    Responsive
    ============================================ */
@@ -1342,6 +1448,11 @@ select.filter-select {
   .filters-row {
     grid-template-columns: 1fr;
     gap: 12px;
+  }
+
+  .filter-actions {
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .reset-btn {
